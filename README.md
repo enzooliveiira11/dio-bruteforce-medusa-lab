@@ -8,13 +8,13 @@ Projeto desenvolvido para o desafio prático de Cibersegurança da **DIO**, simu
 
 ## 🎯 Objetivos do Laboratório
 
-* Configurar um ambiente controlado de auditoria com **Kali Linux** e **Metasploitable 2** no Oracle VirtualBox.
-* Realizar reconhecimento de rede e identificação de serviços com **Nmap**.
-* Simular ataques de autenticação com **Medusa** em três cenários distintos:
+- Configurar um ambiente controlado de auditoria com **Kali Linux** e **Metasploitable 2** no Oracle VirtualBox.
+- Realizar reconhecimento de rede e identificação de serviços com **Nmap**.
+- Simular ataques de autenticação com **Medusa** (e **Hydra** na validação do formulário web) em três cenários distintos:
   1. **FTP** (força bruta tradicional);
   2. **Aplicação Web / DVWA** (formulário HTML);
   3. **SMB / Samba** (*password spraying* após enumeração com `enum4linux`).
-* Validar os acessos obtidos manualmente e propor medidas práticas de mitigação.
+- Validar os acessos obtidos manualmente e propor medidas práticas de mitigação.
 
 ---
 
@@ -26,9 +26,10 @@ Projeto desenvolvido para o desafio prático de Cibersegurança da **DIO**, simu
 | **Máquina Atacante** | Kali Linux | Execução das ferramentas de reconhecimento e auditoria |
 | **Máquina Alvo** | Metasploitable 2 (`192.168.56.101`) | Ambiente vulnerável com FTP, SSH, HTTP (DVWA) e SMB |
 | **Rede e Recon** | `ip a`, `ping`, `nmap` | Descoberta de IP, conectividade e varredura de portas/versões |
+| **Diagnóstico Web** | `curl` | Inspeção da resposta HTTP crua (`302 Found`) no login do DVWA |
 | **Enumeração SMB** | `enum4linux`, `tee`, `less` | Coleta de grupo de trabalho/usuários e análise de saída |
 | **Wordlists** | `echo -e` | Criação de listas simples de usuários e senhas |
-| **Auditoria de Senhas** | `medusa` | Testes de força bruta e *password spraying* |
+| **Auditoria de Senhas** | `medusa`, `hydra` | Testes de força bruta e *password spraying* (FTP, DVWA e SMB) |
 | **Validação** | `ftp`, `smbclient` | Confirmação manual de credenciais e listagem de compartilhamentos |
 
 ---
@@ -48,7 +49,7 @@ dio-bruteforce-medusa-lab/
 └── images/                      # Capturas de tela em ordem cronológica
     ├── 01-nmap-scan.png
     ├── 02-medusa-ftp.png
-    ├── 03-medusa-dvwa.png
+    ├── 03-hydra-dvwa.png
     ├── 04-enum4linux-smb.png
     ├── 05-medusa-smb-spray.png
     └── 06-smbclient-list.png
@@ -67,11 +68,11 @@ ping -c 3 192.168.56.101
 nmap -sV -p 21,22,80,445,139 192.168.56.101
 ```
 
-* **O que foi identificado:**
-  * `21/tcp` — `ftp` (`vsftpd 2.3.4`)
-  * `22/tcp` — `ssh` (`OpenSSH 4.7p1`)
-  * `80/tcp` — `http` (`Apache httpd 2.2.8`)
-  * `139/tcp` e `445/tcp` — `netbios-ssn` (`Samba smbd 3.X - 4.X`)
+- **O que foi identificado:**
+  - `21/tcp` — `ftp` (`vsftpd 2.3.4`)
+  - `22/tcp` — `ssh` (`OpenSSH 4.7p1`)
+  - `80/tcp` — `http` (`Apache httpd 2.2.8`)
+  - `139/tcp` e `445/tcp` — `netbios-ssn` (`Samba smbd 3.X - 4.X`)
 
 ![Varredura Nmap](images/01-nmap-scan.png)
 
@@ -98,8 +99,8 @@ Execução do Medusa contra o serviço FTP na porta `21/tcp`, utilizando listas 
 medusa -h 192.168.56.101 -U wordlists/users.txt -P wordlists/password.txt -M ftp -t 6
 ```
 
-* **Resultado:** Credencial válida identificada: `msfadmin` / `msfadmin` (`[SUCCESS]`).
-* **Validação manual:** Acesso confirmado via `ftp 192.168.56.101`, utilizando comandos internos como `ls` (listar arquivos), `get` (baixar arquivos) e `help` (consultar comandos disponíveis).
+- **Resultado:** Credencial válida identificada: `msfadmin` / `msfadmin` (`[SUCCESS]`).
+- **Validação manual:** Acesso confirmado via `ftp 192.168.56.101`, utilizando comandos internos como `ls` (listar arquivos), `get` (baixar arquivos) e `help` (consultar comandos disponíveis).
 
 ![Força Bruta FTP com Medusa](images/02-medusa-ftp.png)
 
@@ -107,7 +108,7 @@ medusa -h 192.168.56.101 -U wordlists/users.txt -P wordlists/password.txt -M ftp
 
 ### 4. Teste em Formulário Web (DVWA): Diagnóstico e Solução
 
-A automação contra o formulário de login do DVWA (`/dvwa/login.php`) passou por três etapas de diagnóstico até a validação real da credencial:
+A automação contra o formulário de login do DVWA (`/dvwa/login.php`) passou por quatro etapas de diagnóstico até a validação real da credencial:
 
 1. **Tentativa com `medusa -M http` (falso positivo):** O módulo `http` é voltado para autenticação HTTP básica e não aceita parâmetros de formulário (`PAGE`, `FORM`, `FAIL`), exibindo `WARNING: Invalid method` e marcando todas as combinações como `[SUCCESS]`.
 2. **Correção para `medusa -M web-form` (`error code 302`):** Eliminou os avisos de método inválido, mas esbarrou em `error code 302`, pois o módulo não segue redirecionamentos.
@@ -122,9 +123,9 @@ A automação contra o formulário de login do DVWA (`/dvwa/login.php`) passou p
    "/dvwa/login.php:username=^USER^&password=^PASS^&Login=Login:F=login.php"
    ```
 
-* **Resultado:** `1 valid password found` — **`login: admin` / `password: password`**.
+- **Resultado:** `1 valid password found` — **`login: admin` / `password: password`**.
 
-![Força Bruta DVWA com Hydra](images/03-medusa-dvwa.png)
+![Força Bruta DVWA com Hydra](images/03-hydra-dvwa.png)
 
 ---
 
@@ -164,3 +165,14 @@ smbclient -L //192.168.56.101 -U msfadmin
 ```
 
 ![Listagem SMB com smbclient](images/06-smbclient-list.png)
+
+---
+
+## 🛡️ Medidas de Mitigação Recomendadas
+
+| Serviço | Risco Explorado | Medidas de Prevenção |
+| :--- | :--- | :--- |
+| **Geral (Todos)** | Senhas fracas/padrão e ausência de limite de tentativas | Política de senhas fortes, bloqueio temporário de conta (*account lockout*), monitoramento de logs e autenticação multifator (MFA). |
+| **FTP (`21/tcp`)** | Credenciais em texto puro e força bruta | Desativar FTP e migrar para **SFTP** ou **FTPS**; restringir acesso por firewall/VPN; aplicar `fail2ban` para bloquear IPs após falhas repetidas. |
+| **Web / DVWA (`80/tcp`)** | Automação de tentativas no formulário de login | Implementar *rate limiting*, CAPTCHA após falhas consecutivas, *Web Application Firewall (WAF)*, HTTPS e mensagens de erro genéricas. |
+| **SMB (`139`/`445`)** | Enumeração anônima e *password spraying* | Desabilitar sessões nulas (*null sessions*), remover compartilhamentos desnecessários, aplicar o princípio do menor privilégio e bloquear portas SMB na internet pública. |
