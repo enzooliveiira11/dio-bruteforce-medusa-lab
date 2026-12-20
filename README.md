@@ -2,7 +2,7 @@
 
 Projeto desenvolvido para o desafio prático de Cibersegurança da **DIO**, simulando reconhecimento, enumeração de serviços e testes controlados de força bruta e *password spraying* em ambiente isolado.
 
-> **Aviso Legal e Ético:** Todos os testes documentados neste repositório foram executados exclusivamente em laboratório local isolado (rede *Host-Only*), com máquinas virtuais próprias e propositalmente vulneráveis (**Metasploitable 2** e **DVWA**). Nunca execute essas técnicas contra sistemas sem autorização expressa.
+> **Aviso Legal e Ético:** Todos os testes documentados neste repositório foram executados exclusivamente em laboratório local isolado (rede *Host-Only*), com máquinas virtuais próprias e propositalmente vulneráveis (**Metasploitable 2** e **DVWA**).
 
 ---
 
