@@ -164,23 +164,3 @@ smbclient -L //192.168.56.101 -U msfadmin
 ```
 
 ![Listagem SMB com smbclient](images/06-smbclient-list.png)
-
----
-
-## 🛡️ Medidas de Mitigação Recomendadas
-
-| Serviço | Risco Explorado | Medidas de Prevenção |
-| :--- | :--- | :--- |
-| **Geral (Todos)** | Senhas fracas/padrão e ausência de limite de tentativas | Política de senhas fortes, bloqueio temporário de conta (*account lockout*), monitoramento de logs e autenticação multifator (MFA). |
-| **FTP (`21/tcp`)** | Credenciais em texto puro e força bruta | Desativar FTP e migrar para **SFTP** ou **FTPS**; restringir acesso por firewall/VPN; aplicar `fail2ban` para bloquear IPs após falhas repetidas. |
-| **Web / DVWA (`80/tcp`)** | Automação de tentativas no formulário de login | Implementar *rate limiting*, CAPTCHA após falhas consecutivas, *Web Application Firewall (WAF)*, HTTPS e mensagens de erro genéricas. |
-| **SMB (`139`/`445`)** | Enumeração anônima e *password spraying* | Desabilitar sessões nulas (*null sessions*), remover compartilhamentos desnecessários, exigir princípio do menor privilégio e bloquear portas SMB na internet pública. |
-
----
-
-## 📚 Aprendizados
-
-* Diferenciação clara entre varredura de rede/serviços (**Nmap**), enumeração de ambiente (**enum4linux**) e testes de autenticação (**Medusa**).
-* Compreensão prática das flags do Medusa (`-h`, `-U`/`-u`, `-P`/`-p`, `-M`, `-m`, `-t`/`-T`) e da importância de evitar falsos positivos em formulários HTML.
-* Uso produtivo do terminal Linux com redirecionamentos (`>`, `| tee`) e validação manual de achados (`ftp`, `smbclient`).
-* Importância de combinar visão ofensiva com recomendações concretas de defesa e documentação clara no GitHub.
